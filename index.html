@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en" oncontextmenu="return false;">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Loyalty Drones - 360 Experience</title>
+    
+    <!-- Pannellum Library -->
+    <link rel="stylesheet" href="https://cdn.pannellum.org/2.5/pannellum.css">
+    <script src="https://cdn.pannellum.org/2.5/pannellum.js"></script>
+    
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        /* --- 1. RESET & VARS --- */
+        :root {
+            /* Deep Dark Glass Theme */
+            --glass-bg: rgba(5, 5, 5, 0.90); 
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --highlight: #FFFFFF;
+            --text-muted: rgba(255, 255, 255, 0.6);
+            --accent-gold: #D4AF37; 
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        /* Prevent selection to protect text/images */
+        body, html { 
+            margin: 0; padding: 0; width: 100%; height: 100%; 
+            overflow: hidden; background: #050505; 
+            font-family: 'Inter', sans-serif; 
+            user-select: none; 
+            -webkit-user-select: none;
+        }
+
+        /* --- 2. CINEMATIC INTRO OVERLAY (FASTER) --- */
+        #intro-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: #000000;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.8s ease-in-out, visibility 0.8s; /* Faster fade out */
+            overflow: hidden;
+        }
+
+        .intro-bg-wall {
+            position: absolute;
+            top: -50%; left: -50%; width: 200%; height: 200%;
+            background-image: url('https://loyaltydrones.com/wp-content/uploads/2024/09/Aqaba.webp');
+            background-size: 500px 500px;
+            background-repeat: repeat;
+            opacity: 0.15;
+            filter: grayscale(100%) contrast(1.2);
+            transform: rotate(-5deg);
+            animation: wallMove 20s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes wallMove {
+            0% { transform: rotate(-5deg) translateY(0); }
+            100% { transform: rotate(-5deg) translateY(-100px); }
+        }
+
+        .intro-vignette {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle, rgba(0,0,0,0.4) 0%, rgba(0,0,0,1) 90%);
+            z-index: 1;
+        }
+
+        .intro-content {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .intro-logo {
+            width: 220px;
+            height: auto;
+            filter: drop-shadow(0 0 20px rgba(255, 255, 255, 0.15));
+            animation: fadeUp 0.8s ease-out; /* Faster */
+        }
+
+        .intro-tagline {
+            color: var(--text-muted);
+            font-size: 14px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            font-weight: 300;
+            animation: fadeUp 1s ease-out; /* Faster */
+        }
+
+        .loader-track {
+            width: 200px;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            overflow: hidden;
+            margin-top: 10px;
+            position: relative;
+        }
+
+        .loader-bar {
+            position: absolute;
+            top: 0; left: 0; height: 100%; width: 0%;
+            background: var(--accent-gold);
+            box-shadow: 0 0 10px var(--accent-gold);
+            animation: loadProgress 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; /* FAST LOAD (1.5s) */
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes loadProgress {
+            0% { width: 0%; }
+            60% { width: 70%; }
+            100% { width: 100%; }
+        }
+
+        #intro-overlay.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        /* --- 3. PANORAMA & PROTECTION LAYER --- */
+        #panorama {
+            width: 100vw; height: 100vh;
+            position: absolute; top: 0; left: 0; z-index: 1;
+        }
+        
+        /* Transparent overlay to block drag & drop of image */
+        #protection-layer {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 2; pointer-events: none; /* Let clicks pass through but blocks drag starts usually */
+        }
+
+        /* WATERMARK (Best Protection against screenshots) */
+        .watermark {
+            position: absolute;
+            bottom: 120px; /* Above the dock */
+            right: 20px;
+            opacity: 0.3; /* Subtle but visible */
+            z-index: 5;
+            pointer-events: none;
+            width: 100px;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.8));
+        }
+
+        /* --- 4. TOP HEADER --- */
+        .header-bar {
+            position: absolute;
+            top: 0; left: 0; width: 100%;
+            padding: 25px 30px;
+            z-index: 50;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            /* Added background for better contrast against sky */
+            background: linear-gradient(to bottom, rgba(0,0,0,0.7) 0%, transparent 100%);
+        }
+
+        .brand-logo {
+            pointer-events: auto;
+            height: 50px;
+            width: auto;
+            filter: drop-shadow(0 4px 12px rgba(0,0,0,0.5));
+            transition: transform 0.3s ease;
+        }
+        .brand-logo:hover { transform: scale(1.05); }
+
+        .actions-group {
+            pointer-events: auto;
+            display: flex;
+            gap: 12px;
+        }
+
+        .icon-btn {
+            width: 46px; height: 46px;
+            border-radius: 50%;
+            background: rgba(20, 20, 20, 0.4);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+        }
+
+        .icon-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.1);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        /* Active Gyro State */
+        .icon-btn.gyro-active {
+            background: var(--accent-gold);
+            color: black;
+            box-shadow: 0 0 15px rgba(212, 175, 55, 0.4);
+        }
+
+        /* --- 5. BOTTOM DOCK (FIXED - NO HIDING) --- */
+        .dock-wrapper {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-width: 800px;
+            z-index: 50;
+        }
+
+        .nav-dock {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            padding: 8px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        .nav-dock::-webkit-scrollbar { display: none; }
+
+        .dock-item {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 12px 20px;
+            border-radius: 16px;
+            font-size: 14px;
+            font-weight: 500;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+            flex-shrink: 0;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .dock-item:hover { color: white; background: rgba(255,255,255,0.05); }
+
+        .dock-item.active {
+            background: var(--highlight);
+            color: black;
+            font-weight: 700;
+            box-shadow: 0 4px 15px rgba(255, 255, 255, 0.25);
+            transform: scale(1.02);
+        }
+
+        /* --- 6. CLEANING PANNELLUM --- */
+        .pnlm-controls-container, .pnlm-about-msg, .pnlm-load-button { display: none !important; }
+        .pnlm-load-box { background: transparent !important; border: none !important; margin: 0 !important; transform: translate(-50%, -50%); }
+        .pnlm-lbar-fill { background: var(--accent-gold) !important; box-shadow: 0 0 15px var(--accent-gold); }
+        .pnlm-lbar { border: none !important; background: rgba(255,255,255,0.1); height: 3px; border-radius: 3px; width: 100px !important; margin-left: -50px; }
+        
+    </style>
+</head>
+<body>
+
+    <!-- 1. Intro (Faster) -->
+    <div id="intro-overlay">
+        <div class="intro-bg-wall"></div>
+        <div class="intro-vignette"></div>
+        <div class="intro-content">
+            <img src="https://loyaltydrones.com/wp-content/uploads/2024/07/loyaltydrones.png" alt="Loyalty Drones" class="intro-logo">
+            <div class="intro-tagline">Exploring Perspectives</div>
+            <div class="loader-track">
+                <div class="loader-bar"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Watermark (Protection) -->
+    <img src="https://loyaltydrones.com/wp-content/uploads/2024/07/loyaltydrones.png" class="watermark" alt="Watermark">
+
+    <!-- 3. Header -->
+    <div class="header-bar">
+        <a href="https://loyaltydrones.com" target="_blank">
+            <img src="https://loyaltydrones.com/wp-content/uploads/2024/07/loyaltydrones.png" alt="Loyalty Drones" class="brand-logo">
+        </a>
+        
+        <div class="actions-group">
+            <!-- NEW: Gyroscope Toggle -->
+            <button class="icon-btn" id="gyroBtn" onclick="toggleGyro()" title="Motion Control">
+                <i data-lucide="compass" size="22"></i>
+            </button>
+
+            <a href="https://loyaltydrones.com/contacts/" target="_blank" class="icon-btn" title="Contact Us">
+                <i data-lucide="phone" size="22"></i>
+            </a>
+            <button class="icon-btn" onclick="sharePage()" title="Share">
+                <i data-lucide="share-2" size="22"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- 4. Panorama -->
+    <div id="panorama"></div>
+    <!-- Overlay to block dragging -->
+    <div id="protection-layer"></div>
+
+    <!-- 5. Dock -->
+    <div class="dock-wrapper">
+        <div class="nav-dock" id="navContainer"></div>
+    </div>
+
+    <script>
+        // ==========================================
+        //  SECURITY LOGIC (DETERRENTS)
+        // ==========================================
+        
+        // Disable Right Click
+        document.addEventListener('contextmenu', event => event.preventDefault());
+
+        // Disable Common Dev Shortcuts (F12, Ctrl+U, Ctrl+S)
+        document.onkeydown = function(e) {
+            if(e.keyCode == 123) { return false; } // F12
+            if(e.ctrlKey && e.shiftKey && e.keyCode == 'I'.charCodeAt(0)) { return false; } // Ctrl+Shift+I
+            if(e.ctrlKey && e.keyCode == 'U'.charCodeAt(0)) { return false; } // Ctrl+U
+            if(e.ctrlKey && e.keyCode == 'S'.charCodeAt(0)) { return false; } // Ctrl+S
+        }
+
+        // ==========================================
+        //  DATA SOURCE
+        // ==========================================
+        const scenesData = [
+            { id: 'aqaba', title: 'Aqaba', url: 'https://loyaltydrones.com/wp-content/uploads/2024/09/Aqaba.webp' },
+            { id: 'albalad', title: 'Al Balad', url: 'https://loyaltydrones.com/wp-content/uploads/2024/09/Albalad.webp' },
+            { id: 'mall', title: '5B Mall', url: 'https://loyaltydrones.com/wp-content/uploads/2024/09/5B-Mall.webp' },
+            { id: 'rkabat', title: 'Rkabat', url: 'https://loyaltydrones.com/wp-content/uploads/2024/09/Rkabat.webp' },
+            { id: 'dakhliya', title: 'Al Dakhliya', url: 'https://loyaltydrones.com/wp-content/uploads/2024/09/Al-Dakhliya.webp' },
+            { id: 'jordanbank', title: 'Com. Bank', url: 'https://loyaltydrones.com/wp-content/uploads/2024/09/Jordan-Commercial-Bank.webp' },
+            { id: 'khbp', title: 'Business Park', url: 'https://loyaltydrones.com/wp-content/uploads/2024/09/King-Hussein-Business-Park.webp' },
+            { id: 'solar', title: 'Solar Energy', url: 'https://loyaltydrones.com/wp-content/uploads/2024/09/Philadelphia-Solar.webp' },
+            { id: 'gate', title: 'Jordan Gate', url: 'https://loyaltydrones.com/wp-content/uploads/2025/12/Jordan-Gate.webp' }
+        ];
+
+        // ==========================================
+        //  APP LOGIC
+        // ==========================================
+        
+        // 1. Faster Intro
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                document.getElementById('intro-overlay').classList.add('hidden');
+            }, 1500); // 1.5 seconds only
+        });
+
+        // 2. Setup Scenes
+        const pannellumScenes = {};
+        scenesData.forEach(scene => {
+            pannellumScenes[scene.id] = {
+                type: "equirectangular",
+                panorama: scene.url,
+                hfov: 110,
+                autoLoad: true,
+                compass: false
+            };
+        });
+
+        // 3. Init Viewer
+        const viewer = pannellum.viewer('panorama', {
+            default: {
+                firstScene: scenesData[0].id,
+                sceneFadeDuration: 800,
+                autoLoad: true,
+                autoRotate: -1.5,
+                autoRotateInactivityDelay: 5000,
+                showControls: false,
+                touchPanSpeedCoeffFactor: 1 // Smoother touch
+            },
+            scenes: pannellumScenes
+        });
+
+        // 4. Build Dock
+        const navContainer = document.getElementById('navContainer');
+        scenesData.forEach((scene, index) => {
+            const btn = document.createElement('button');
+            btn.className = `dock-item ${index === 0 ? 'active' : ''}`;
+            btn.textContent = scene.title;
+            btn.addEventListener('click', () => {
+                viewer.loadScene(scene.id);
+                document.querySelectorAll('.dock-item').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+            });
+            navContainer.appendChild(btn);
+        });
+
+        lucide.createIcons();
+
+        function sharePage() {
+            if (navigator.share) {
+                navigator.share({ title: 'Loyalty Drones 360', url: window.location.href }).catch(console.error);
+            } else {
+                navigator.clipboard.writeText(window.location.href).then(() => { alert('Link copied!'); });
+            }
+        }
+
+        // ==========================================
+        //  NEW: GYROSCOPE FEATURE
+        // ==========================================
+        let isGyroEnabled = false;
+        
+        function toggleGyro() {
+            if (!viewer) return;
+            
+            const btn = document.getElementById('gyroBtn');
+            
+            if (!isGyroEnabled) {
+                // Try to enable
+                if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+                    // iOS 13+ requires permission
+                    DeviceOrientationEvent.requestPermission()
+                        .then(response => {
+                            if (response === 'granted') {
+                                viewer.startOrientation();
+                                isGyroEnabled = true;
+                                btn.classList.add('gyro-active');
+                            } else {
+                                alert("Permission denied for motion sensors.");
+                            }
+                        })
+                        .catch(console.error);
+                } else {
+                    // Non-iOS or older devices
+                    viewer.startOrientation();
+                    isGyroEnabled = true;
+                    btn.classList.add('gyro-active');
+                }
+            } else {
+                // Disable
+                viewer.stopOrientation();
+                isGyroEnabled = false;
+                btn.classList.remove('gyro-active');
+            }
+        }
+    </script>
+</body>
+</html>
